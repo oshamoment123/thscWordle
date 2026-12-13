@@ -10,15 +10,16 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
-button,input{font:inherit}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #F5B94A;outline-offset:2px}
-.top{flex:none;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 20px}
+button,input,select{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.b:focus-visible{outline:3px solid #F5B94A;outline-offset:2px}
+.top{position:relative;z-index:35;flex:none;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 20px}
 .top b{letter-spacing:.06em;font-size:1.2rem}
 .top .t{color:var(--mut);font-size:.9rem;margin-left:10px}
-.top .r{font-size:.9rem;color:var(--mut)}
-.top a,.top button{color:var(--mut);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px;margin-left:8px}
+.top .r{font-size:.9rem;color:var(--mut);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.top a,.top .r button{color:var(--ink);background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px 8px}
+.top .r button.hl{background:#2c313c;border-radius:8px;text-decoration:none;font-weight:700}
 #board{flex:1;display:flex;flex-direction:column;gap:2px}
-.b{flex:1;min-height:104px;display:grid;grid-template-columns:110px 96px 1fr 150px 110px;align-items:center;column-gap:22px;padding:10px 28px;color:#fff}
+.b{flex:1;min-height:104px;display:grid;grid-template-columns:110px 96px 1fr 150px 110px;align-items:center;column-gap:22px;padding:10px 28px;color:#fff;cursor:pointer}
 .rk{font:700 clamp(40px,6vw,68px)/1 'Space Grotesk',sans-serif;letter-spacing:-.04em}
 .rk i{font-size:.4em;font-style:normal;margin-left:2px}
 .pf{width:86px;height:86px;border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center;font-weight:700;font-size:1.6rem}
@@ -42,20 +43,18 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #F5B9
   .top{padding:8px 12px}
 }
 .card{width:min(100%,640px);margin:16px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
-.card h2{margin:0 0 8px;font-size:1.25rem}
-.card p{color:var(--mut);margin:6px 0}
+.card h2,.drawer h2{margin:0 0 8px;font-size:1.25rem}
+.card p,.drawer p{color:var(--mut);margin:6px 0}
 .tg{display:flex;align-items:center;gap:14px;margin:14px 0}
 .tg .pf{width:72px;height:72px;flex:none}
 .tg .nm{font-size:1.9rem}
 label{display:block;font-weight:700;font-size:.9rem;margin:14px 0 6px}
 input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-input[disabled]{opacity:.6}
-.btn{padding:10px 16px;border-radius:8px;border:0;background:#4338CA;color:#fff;font-weight:700;cursor:pointer;margin:12px 8px 0 0}
+.btn{padding:11px 16px;border-radius:8px;border:0;background:#4338CA;color:#fff;font-weight:700;cursor:pointer;margin:12px 8px 0 0}
 .btn.alt{background:#2c313c}.btn.warn{background:#B91C1C}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .msg{min-height:1.3em;font-weight:600;margin:10px 0 0}
 .msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
-.st{margin:10px 0 0;font-size:.92rem}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:700;margin-left:6px;background:#2c313c}
 .pill.approved{background:#14532d;color:#bbf7d0}.pill.vetoed{background:#7f1d1d;color:#fecaca}.pill.pending{background:#78350f;color:#fde68a}
 .gm{width:min(100%,900px);margin:0 auto 24px;padding:0 12px}
@@ -68,14 +67,61 @@ input[disabled]{opacity:.6}
 .w button{padding:4px 10px;border-radius:6px;border:0;background:#2c313c;color:#fff;cursor:pointer;font-weight:700}
 .w label{display:inline;margin:0;font-weight:500;font-size:.85rem}
 .li{margin:6px 0}
+/* drawers (shop, report) */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);z-index:30;background:var(--panel);border-left:1px solid var(--line);padding:70px 18px 18px;overflow:auto;box-shadow:-8px 0 24px rgba(0,0,0,.45);animation:slide .25s ease-out}
+@keyframes slide{from{transform:translateX(100%)}to{transform:none}}
+@keyframes drop{from{transform:translateY(-100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.drawer,#detail{animation:none}}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.x{background:#2c313c;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.si{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.si .n{flex:1 1 100%;font-weight:700}
+.si .n span{display:block;font-weight:500;color:var(--mut);font-size:.85rem}
+.si select,.drawer select{padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%;flex:1}
+.si .btn{margin:0}
+.ctr{margin:18px 0}
+.ctl{font-weight:700;margin-bottom:6px}
+.crow{display:flex;align-items:center;gap:10px}
+.cbtn{flex:none;width:56px;height:56px;border-radius:12px;border:0;background:#2c313c;color:#fff;font-size:1.8rem;font-weight:700;cursor:pointer}
+.crow input{flex:1;min-width:0;height:56px;text-align:center;font-size:2.2rem;font-weight:700;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);-moz-appearance:textfield}
+.crow input::-webkit-outer-spin-button,.crow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.chk{display:flex;align-items:center;gap:10px;font-weight:700;margin:16px 0 8px}
+.chk input{width:22px;height:22px}
+/* expanded banner */
+#detail{position:fixed;inset:0;z-index:40;overflow:auto;color:#fff;animation:drop .35s ease-out}
+.dwrap{max-width:900px;margin:0 auto;padding:16px 20px 60px}
+.dbar{display:flex;justify-content:flex-end;position:sticky;top:0;padding:8px 0;z-index:1}
+.dbar .x{background:rgba(0,0,0,.4)}
+.hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.hero .pf{width:130px;height:130px;font-size:2.4rem}
+.hero .rk{font-size:72px}
+.hero .nm{font-size:clamp(30px,6vw,56px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:22px 0}
+.stat{background:rgba(0,0,0,.28);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.dsec{background:rgba(0,0,0,.28);border-radius:12px;padding:16px;margin:14px 0}
+.dsec h3{margin:0 0 8px;font-size:1.05rem}
+.dsec .li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dsec .vd{text-decoration:line-through;opacity:.6}
+.dsec button.vb{border:0;border-radius:6px;padding:4px 10px;background:rgba(0,0,0,.45);color:#fff;font-weight:700;cursor:pointer}
+.dsec .pill{background:rgba(0,0,0,.45);color:#fff}
 </style>
 </head>
 <body>
-<div class="top"><div><b>RWC</b><span class="t" id="title"></span></div><div class="r"><span id="sub"></span><a href="./">Games</a><button id="out" type="button">Log out</button></div></div>
+<div class="top"><div><b>RWC</b><span class="t" id="title"></span></div>
+  <div class="r"><span id="sub"></span>
+    <button id="viewBtn" class="hl" type="button" hidden>Leaderboard</button>
+    <button id="repBtn" class="hl" type="button" hidden>Report strikes</button>
+    <button id="shopBtn" class="hl" type="button" hidden>Shop</button>
+    <a href="./">Games</a><button id="out" type="button">Log out</button></div></div>
+<aside id="shop" class="drawer" aria-label="Shop" hidden></aside>
+<aside id="report" class="drawer" aria-label="Report strikes" hidden></aside>
 <div id="board" hidden></div>
 <div id="mine" class="card" hidden></div>
 <div id="cb" class="card" hidden></div>
 <div id="gm" class="gm" hidden></div>
+<div id="detail" hidden></div>
 <p class="msg err" id="fatal" style="text-align:center"></p>
 
 <script>
@@ -89,7 +135,7 @@ const FONTS = {
   orbitron: {f:"Orbitron", w:800, s:.85}, pressstart: {f:"'Press Start 2P'", w:400, s:.6},
   cinzel: {f:"Cinzel", w:800, s:1}, marker: {f:"'Permanent Marker'", w:400, s:1}, pacifico: {f:"Pacifico", w:400, s:1}
 };
-let auth = null, data = null, cbKey = "", busy = false;
+let auth = null, data = null, cbKey = "", busy = false, viewBoard = false;
 
 const toLanding = m => { location.href = "./" + (m ? "?m=" + encodeURIComponent(m) : ""); };
 function loadAuth(){ try { return JSON.parse(localStorage.getItem("wc_auth") || "null"); } catch (e) { return null; } }
@@ -123,14 +169,18 @@ function avatar(m, color){
   return d;
 }
 const colorFor = (m, all) => m.banner_color || PAL[Math.max(0, all.indexOf(m.account_id)) % PAL.length];
+const when = t => new Date(t).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+const rankLabel = s => String(s.place) + (s.tied ? "T" : "");
 
 // ---------- leaderboard ----------
-function renderBoard(d){
+function renderBoard(list, rid){
   const root = $("board"); root.textContent = "";
-  const all = d.standings.map(s => s.account_id).sort();
-  d.standings.forEach(s => {
+  if (!list.length){ root.appendChild(el("p", "msg", "No standings yet.")); root.hidden = false; return; }
+  const all = list.map(s => s.account_id).sort();
+  list.forEach(s => {
     const c = colorFor(s, all);
     const row = el("div", "b"); row.style.background = c;
+    row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-label", `Open details for ${s.display_name}`);
     const rk = el("div", "rk", String(s.place)); if (s.tied) rk.appendChild(el("i", null, "T"));
     const mid = el("div"); mid.appendChild(nameEl(s));
     const cap = el("div", "cap");
@@ -142,12 +192,63 @@ function renderBoard(d){
     }
     cap.appendChild(el("span", "mm", `· ${s.medals} medals`));
     mid.appendChild(cap);
-    const sk = el("div"); sk.append(el("div", "sk", String(s.strikes)), el("div", "sl", "strikes"));
+    const sk = el("div"); sk.append(el("div", "sk", String(s.strikes)), el("div", "sl", "points"));
     const md = el("div", "mc"); md.append(el("div", "md", String(s.medals)), el("div", "sl", "medals"));
     row.append(rk, avatar(s, c), mid, sk, md);
+    const open = () => openDetail(s, c, rid);
+    row.onclick = open;
+    row.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } };
     root.appendChild(row);
   });
   root.hidden = false;
+}
+
+// ---------- expanded banner ----------
+function closeDetail(){ $("detail").hidden = true; document.body.style.overflow = ""; }
+async function openDetail(s, color, rid){
+  const ov = $("detail"); ov.style.background = color; ov.hidden = false; document.body.style.overflow = "hidden";
+  ov.textContent = "";
+  const w = el("div", "dwrap"); w.appendChild(el("p", "msg", "Loading…")); ov.appendChild(w);
+  try { drawDetail(s, color, await api("player_detail", {account_id: s.account_id, round_id: rid}), rid); }
+  catch (e) { if (e.message !== "auth" && e.message !== "forbidden"){ w.textContent = ""; w.appendChild(el("p", "msg", "Can’t load details.")); const x = el("button", "x", "Close"); x.onclick = closeDetail; w.appendChild(x); } }
+}
+function drawDetail(s, color, d, rid){
+  const ov = $("detail"); ov.textContent = "";
+  const w = el("div", "dwrap");
+  const bar = el("div", "dbar"), x = el("button", "x", "Close ✕"); x.type = "button"; x.onclick = closeDetail; bar.appendChild(x);
+  const hero = el("div", "hero");
+  const st = d.standing || {};
+  const rk = el("div", "rk", st.place != null ? String(st.place) : "–"); if (st.tied) rk.appendChild(el("i", null, "T"));
+  hero.append(rk, avatar(d.member, color), nameEl(d.member));
+  const stats = el("div", "stats");
+  [[st.strikes ?? 0, "Points"], [st.threshold != null ? st.threshold : "–", "Cap"], [st.medals ?? 0, "Medals"],
+   [d.wins, "Wins (1st)"], [d.losses, "Losses (last)"]].forEach(([n, l]) => { const c = el("div", "stat"); c.append(el("b", null, String(n)), el("span", null, l)); stats.appendChild(c); });
+  w.append(bar, hero, stats);
+  const sec = (title, kids, empty) => {
+    const e = el("div", "dsec"); e.appendChild(el("h3", null, title));
+    if (!kids.length) e.appendChild(el("div", "li", empty)); else kids.forEach(k => e.appendChild(k));
+    w.appendChild(e);
+  };
+  if (!d.words){
+    w.appendChild(el("div", "dsec", "Word pools, punishments and strikes are visible to RWC players only."));
+  } else {
+    sec("Permanent words", d.words.permanent.map(l => el("div", "li", l)), "None");
+    sec("Temporary words", d.words.temporary.map(l => el("div", "li", l)), "None");
+    sec("Punishments", d.punishments.map(p => { const r = el("div", "li", p.title + (p.reason ? ` (${p.reason})` : "")); r.appendChild(el("span", "pill", p.status)); return r; }), "None this round");
+    sec("Strike timeline", d.strikes.map(k => {
+      const r = el("div", "li" + (k.voided ? " vd" : ""));
+      r.appendChild(el("span", null, `${when(k.created_at)} — ${k.strikes_reported ?? k.amount} strike${(k.strikes_reported ?? k.amount) === 1 ? "" : "s"}` +
+        (k.slurs ? ` (${k.slurs} slur${k.slurs === 1 ? "" : "s"})` : "") + ` = ${k.amount} pt${k.amount === 1 ? "" : "s"}`));
+      if (k.voided) r.appendChild(el("span", "pill", "voided"));
+      if (d.can_void){
+        const v = el("button", "vb", k.voided ? "Restore" : "Void"); v.type = "button";
+        v.onclick = async () => { v.disabled = true; try { await api("void_strike", {id: k.id}); await load(); drawDetail(s, color, await api("player_detail", {account_id: s.account_id, round_id: rid}), rid); } catch (e) {} };
+        r.appendChild(v);
+      }
+      return r;
+    }), "No strikes reported");
+  }
+  ov.appendChild(w); ov.scrollTop = 0;
 }
 
 // ---------- my restricted words (while playing) ----------
@@ -159,59 +260,183 @@ function renderMine(d){
   box.hidden = false;
 }
 
-// ---------- Checks & Balances box ----------
-function wordStatus(d){
-  const kinds = {permanent: "Permanent", temporary: "Temporary"};
-  const box = $("cbStatus"); if (!box) return;
-  box.textContent = "";
-  (d.cb.mine || []).forEach(w => {
-    const line = el("div", "st", `${kinds[w.kind]}: “${w.label}”`);
-    line.appendChild(el("span", "pill " + w.status, w.status === "vetoed" ? "vetoed" : w.status === "approved" ? "approved" : "waiting for review"));
-    if (w.status === "vetoed" && w.veto_note) line.appendChild(el("div", null, "Game Master: " + w.veto_note)).style.color = "var(--err)";
-    box.appendChild(line);
-  });
-  ["permanent", "temporary"].forEach(k => {
-    const done = (d.cb.mine || []).some(w => w.kind === k && w.status === "approved");
-    const inp = $("in_" + k); if (inp) inp.disabled = done;
-  });
+// ---------- Checks & Balances / pending ----------
+function renderPending(msg){
+  cbKey = "pending";
+  const box = $("cb"); box.textContent = "";
+  box.append(el("h2", null, "RWC - Deliberation Session pending..."));
+  if (msg) box.appendChild(el("p", null, msg));
+  box.hidden = false;
 }
 function renderCB(d){
-  const box = $("cb");
-  if (!d.cb || !d.cb.target){ box.textContent = ""; box.append(el("h2", null, "Checks & Balances"), el("p", null, "No partner has been assigned to you yet.")); box.hidden = false; return; }
-  const key = d.round.id + ":" + d.cb.target.account_id;
-  if (key !== cbKey){
-    cbKey = key; box.textContent = "";
-    const t = d.cb.target;
-    box.append(el("h2", null, "Checks & Balances"), el("p", null, `${d.round.label}: choose one permanent word and one temporary word for:`));
-    const tg = el("div", "tg"); tg.append(avatar(t, t.banner_color || "#4338CA"), nameEl(t)); box.appendChild(tg);
-    const form = el("form"); form.autocomplete = "off";
-    [["permanent", "Permanent word"], ["temporary", "Temporary word"]].forEach(([k, label]) => {
-      const l = el("label", null, label); l.htmlFor = "in_" + k;
-      const i = el("input"); i.type = "text"; i.id = "in_" + k; i.maxLength = 80;
-      const ex = (d.cb.mine || []).find(w => w.kind === k); if (ex) i.value = ex.label;
-      form.append(l, i);
-    });
-    const go = el("button", "btn", "Submit words"); go.type = "submit"; form.appendChild(go);
-    form.onsubmit = async e => {
-      e.preventDefault(); go.disabled = true;
-      const m = $("cbMsg"); m.className = "msg"; m.textContent = "Saving…";
-      try {
-        const r = await api("submit_words", {permanent: $("in_permanent").value, temporary: $("in_temporary").value});
-        m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.message || (r.ok ? "Saved." : "Failed.");
-        await load();
-      } catch (x) { m.className = "msg err"; m.textContent = "Can’t reach the server."; }
-      go.disabled = false;
-    };
-    box.append(form, el("div", "msg", ""), el("div"));
-    box.children[box.children.length - 2].id = "cbMsg"; box.children[box.children.length - 1].id = "cbStatus";
-    box.append(el("p", null, "Words you assign stay hidden until the Game Master approves them and the round starts."));
-  }
-  wordStatus(d);
+  if (!d.me.is_member) return renderPending("");
+  const cb = d.cb;
+  if (!cb || !cb.target) return renderPending("No partner has been assigned to you yet.");
+  const kinds = [["permanent", "Permanent word"], ["temporary", "Temporary word"]];
+  const need = kinds.filter(([k]) => !cb.mine.some(w => w.kind === k && w.status !== "vetoed"));
+  if (!need.length) return renderPending("Your words are in. Waiting for the Game Master.");
+  const note = k => { const w = cb.mine.find(x => x.kind === k && x.status === "vetoed"); return w ? (w.veto_note || "No reason given.") : ""; };
+  const key = d.round.id + ":" + cb.target.account_id + ":" + need.map(([k]) => k + note(k)).join("|");
+  if (key === cbKey && !$("cb").hidden) return;
+  cbKey = key;
+  const box = $("cb"); box.textContent = "";
+  const t = cb.target;
+  const redo = need.some(([k]) => note(k));
+  box.append(el("h2", null, "Checks & Balances"),
+    el("p", null, redo ? "The Game Master returned some of your words. Please choose again for:" : `${d.round.label}: choose your words for:`));
+  const tg = el("div", "tg"); tg.append(avatar(t, t.banner_color || "#4338CA"), nameEl(t)); box.appendChild(tg);
+  const form = el("form"); form.autocomplete = "off";
+  need.forEach(([k, label]) => {
+    const n = note(k);
+    if (n) form.appendChild(el("div", "msg err", `Your ${k} word was returned: ${n}`));
+    const l = el("label", null, label); l.htmlFor = "in_" + k;
+    const i = el("input"); i.type = "text"; i.id = "in_" + k; i.maxLength = 80;
+    form.append(l, i);
+  });
+  const go = el("button", "btn", "Submit"); go.type = "submit"; form.appendChild(go);
+  const m = el("div", "msg", ""); form.appendChild(m);
+  form.onsubmit = async e => {
+    e.preventDefault(); go.disabled = true; m.className = "msg"; m.textContent = "Saving…";
+    const p = {};
+    need.forEach(([k]) => p[k] = $("in_" + k).value);
+    try {
+      const r = await api("submit_words", p);
+      m.className = "msg " + (r.ok ? "ok" : "err"); m.textContent = r.message || "";
+      if (r.ok) await load();
+    } catch (x) { m.className = "msg err"; m.textContent = "Can’t reach the server."; }
+    go.disabled = false;
+  };
+  box.append(form, el("p", null, "Words you assign stay hidden until the Game Master approves them and the round starts."));
   box.hidden = false;
 }
 
+// ---------- drawers ----------
+function openDrawer(which){
+  const other = which === "shop" ? "report" : "shop";
+  const open = !$(which).hidden;
+  $(other).hidden = true;
+  $(which).hidden = open;
+}
+function closeDrawers(){ $("shop").hidden = true; $("report").hidden = true; }
+function drawerHead(title){
+  const h = el("div", "dh"); h.appendChild(el("h2", null, title));
+  const x = el("button", "x", "Close"); x.type = "button"; x.onclick = closeDrawers; h.appendChild(x);
+  return h;
+}
+
+// ---------- shop ----------
+let shopSig = "", shopNote = "";
+function renderShop(d){
+  const box = $("shop"), btn = $("shopBtn");
+  if (!d.shop){ btn.hidden = true; box.hidden = true; shopSig = ""; return; }
+  btn.hidden = false;
+  const sig = JSON.stringify(d.shop) + shopNote;
+  if (sig === shopSig) return;
+  shopSig = sig; box.textContent = "";
+  const sh = d.shop;
+  box.append(drawerHead("Shop"), el("p", null, `You have ${sh.balance} medals. Passes owned: ${sh.passes}.`));
+  [["temporary", "Buy back a temporary word", "Removes it from your restrictions."],
+   ["permanent", "Buy back a permanent word", "Removes it from your restrictions for good."],
+   ["pass", "Punishment pass", "Cancels one punishment when it’s rolled."]].forEach(([item, title, sub]) => {
+    const price = sh.prices[item];
+    const row = el("div", "si");
+    const n = el("div", "n", `${title} · ${price} medals`); n.appendChild(el("span", null, sub));
+    row.appendChild(n);
+    let sel = null;
+    if (item !== "pass"){
+      sel = el("select"); sel.setAttribute("aria-label", title);
+      sh.words.filter(w => w.kind === item).forEach(w => { const o = el("option", null, w.label); o.value = w.id; sel.appendChild(o); });
+      if (!sel.options.length){ const o = el("option", null, "No words to buy back"); o.value = ""; sel.appendChild(o); }
+      row.appendChild(sel);
+    }
+    const buy = el("button", "btn", "Buy");
+    buy.disabled = sh.balance < price || (sel && !sel.value);
+    buy.onclick = async () => {
+      if (!confirm(`Spend ${price} medals on this?`)) return;
+      buy.disabled = true;
+      try {
+        const r = await api("buy", {item, word_id: sel ? Number(sel.value) : null});
+        shopNote = r.ok ? "Purchased." : r.message;
+        await load();
+        const m = $("shopMsg"); if (m){ m.textContent = shopNote; m.className = "msg " + (r.ok ? "ok" : "err"); }
+      } catch (x) {}
+    };
+    row.appendChild(buy); box.appendChild(row);
+  });
+  const m = el("div", "msg", shopNote); m.id = "shopMsg"; box.appendChild(m);
+}
+
+// ---------- report strikes ----------
+function counter(label, o, onChange){
+  const wrap = el("div", "ctr"); wrap.appendChild(el("div", "ctl", label));
+  const row = el("div", "crow");
+  const dn = el("button", "cbtn", "−"), up = el("button", "cbtn", "+"), inp = el("input");
+  dn.type = up.type = "button"; dn.setAttribute("aria-label", "Decrease"); up.setAttribute("aria-label", "Increase");
+  inp.type = "number"; inp.min = o.min; inp.max = o.max; inp.inputMode = "numeric"; inp.setAttribute("aria-label", label);
+  let v = o.val;
+  const clamp = n => Math.max(o.min, Math.min(o.max, n));
+  const set = n => { v = n == null ? null : clamp(n); inp.value = v == null ? "" : v; onChange(v); };
+  dn.onclick = () => set(v == null ? 0 : v - 1);
+  up.onclick = () => set(v == null ? 1 : v + 1);
+  inp.oninput = () => { const t = inp.value.trim(); if (t === "") v = o.nullable ? null : o.min; else { const n = parseInt(t, 10); if (!isNaN(n)) v = clamp(n); } onChange(v); };
+  inp.onblur = () => { inp.value = v == null ? "" : v; };
+  inp.value = v == null ? "" : v;
+  row.append(dn, inp, up); wrap.appendChild(row);
+  return {el: wrap, set};
+}
+let repSig = "", repNote = {t: "", ok: true};
+function renderReport(d){
+  const box = $("report"), btn = $("repBtn");
+  if (!d.me.is_member){ btn.hidden = true; box.hidden = true; return; }
+  btn.hidden = false;
+  const pun = (d.my_punishments || []).filter(p => p.status === "active");
+  const sig = JSON.stringify(pun);
+  if (sig === repSig) return;
+  repSig = sig; box.textContent = "";
+  const S = {strikes: 1, slurs: null, failed: false, pid: pun.length ? pun[0].id : null};
+  box.append(drawerHead("Report strikes"), el("p", null, "Honor system: report every strike you owe."));
+  const preview = el("div", "msg"), go = el("button", "btn", "Submit strikes"), msg = el("div", "msg", repNote.t);
+  msg.className = "msg " + (repNote.ok ? "ok" : "err"); go.type = "button";
+  const pts = () => (S.strikes - S.slurs) + 3 * S.slurs;
+  const upd = () => {
+    let err = "";
+    if (S.strikes < 1 && !S.failed) err = "Strikes must be at least 1.";
+    else if (S.slurs == null) err = "Enter the number of slurs (0 if none) to continue.";
+    else if (S.slurs > S.strikes) err = "Slurs can’t be more than the total strikes.";
+    else if (S.failed && !S.pid) err = "Choose which punishment you failed.";
+    go.disabled = !!err;
+    preview.textContent = err || (S.strikes < 1 ? "No strikes, only the failed punishment." :
+      `${S.strikes} strike${S.strikes === 1 ? "" : "s"}` + (S.slurs ? ` (${S.slurs} slur${S.slurs === 1 ? "" : "s"} count as 3 each)` : "") + ` = ${pts()} point${pts() === 1 ? "" : "s"}`);
+  };
+  const cs = counter("How many strikes? (1–100)", {min: 0, max: 100, val: 1, nullable: false}, v => { S.strikes = v; upd(); });
+  const cl = counter("Enter how many slurs were used:", {min: 0, max: 100, val: null, nullable: true}, v => { S.slurs = v; upd(); });
+  const chk = el("label", "chk"), cbx = el("input"); cbx.type = "checkbox"; cbx.disabled = !pun.length;
+  chk.append(cbx, document.createTextNode("Punishment failed?"));
+  const sel = el("select"); sel.hidden = true; sel.setAttribute("aria-label", "Which punishment failed");
+  pun.forEach(p => { const o = el("option", null, p.title); o.value = p.id; sel.appendChild(o); });
+  cbx.onchange = () => { S.failed = cbx.checked; sel.hidden = !cbx.checked; upd(); };
+  sel.onchange = () => { S.pid = Number(sel.value); upd(); };
+  go.onclick = async () => {
+    if (!confirm(preview.textContent + "\n\nSubmit this?")) return;
+    go.disabled = true; msg.className = "msg"; msg.textContent = "Submitting…";
+    try {
+      const r = await api("report_strikes", {strikes: S.strikes, slurs: S.slurs, failed_id: S.failed ? S.pid : null});
+      repNote = {t: r.message || "", ok: !!r.ok};
+      msg.className = "msg " + (r.ok ? "ok" : "err"); msg.textContent = repNote.t;
+      if (r.ok){ cs.set(1); cl.set(null); cbx.checked = false; S.failed = false; sel.hidden = true; await load(); }
+    } catch (e) { msg.className = "msg err"; msg.textContent = "Can’t reach the server."; }
+    upd();
+  };
+  box.append(cs.el, cl.el, chk, sel,
+    el("p", null, pun.length ? "Failing a punishment turns all your temporary words into permanent ones." : "You have no active punishments."),
+    preview, go, msg);
+  upd();
+}
+$("shopBtn").onclick = () => openDrawer("shop");
+$("repBtn").onclick = () => openDrawer("report");
+
 // ---------- Game Master panel ----------
-function gmWord(w, round){
+function gmWord(w){
   const row = el("div", "w");
   row.append(el("span", "k", w.kind === "permanent" ? "Permanent" : "Temporary"), el("b", null, w.label), el("span", "pill " + w.status, w.status));
   if (w.status === "vetoed" && w.veto_note) row.appendChild(el("span", null, "(" + w.veto_note + ")"));
@@ -241,7 +466,7 @@ function renderGM(d){
     ov.forEach(o => {
       const p = el("div", "pair");
       p.appendChild(el("h3", null, `${o.giver.display_name} → ${o.receiver.display_name}` + (o.words.length >= 2 ? "" : "  (not submitted)")));
-      o.words.forEach(w => p.appendChild(gmWord(w, d.round)));
+      o.words.forEach(w => p.appendChild(gmWord(w)));
       card.appendChild(p);
     });
     const rec = ov.filter(o => o.receiver.account_id === d.me.account_id);
@@ -254,7 +479,7 @@ function renderGM(d){
     const start = el("button", "btn", "Start " + d.round.label);
     start.onclick = async () => {
       if (!confirm("Start " + d.round.label + " now?")) return;
-      try { const r = await api("set_phase", {to: "playing"}); await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
+      try { const r = await api("set_phase", {to: "playing"}); viewBoard = false; await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
     };
     card.append(all, start);
   } else {
@@ -274,16 +499,23 @@ function renderGM(d){
 function render(d){
   data = d;
   $("sub").textContent = d.me.display_name;
-  const r = d.round;
-  if (r.phase === "active"){
+  const r = d.round, active = r.phase === "active";
+  const vb = $("viewBtn");
+  vb.hidden = active;
+  vb.textContent = viewBoard ? "Back to deliberation" : "Leaderboard";
+  if (active){
     let t = `${r.label} · Day ${r.day} of ${r.length}`;
     if (r.penultimate_in != null && r.penultimate_in > 0) t += ` · Penultimate Punishment in ${r.penultimate_in} day${r.penultimate_in === 1 ? "" : "s"}`;
     $("title").textContent = t;
     $("cb").hidden = true; cbKey = "";
-    renderBoard(d); renderMine(d);
+    renderBoard(d.standings, r.id); renderMine(d); renderShop(d); renderReport(d);
+  } else if (viewBoard){
+    $("title").textContent = `${d.last_round ? d.last_round.label : "Last round"} · final standings (Deliberation continues)`;
+    $("cb").hidden = true; $("mine").hidden = true; closeDrawers(); $("shopBtn").hidden = true; $("repBtn").hidden = true;
+    renderBoard(d.last_standings || [], d.last_round ? d.last_round.id : r.id - 1);
   } else {
     $("title").textContent = `${r.label} · Deliberation`;
-    $("board").hidden = true; $("mine").hidden = true;
+    $("board").hidden = true; $("mine").hidden = true; closeDrawers(); $("shopBtn").hidden = true; $("repBtn").hidden = true;
     renderCB(d);
   }
   renderGM(d);
@@ -294,6 +526,8 @@ async function load(){
   catch (e) { if (e.message !== "auth" && e.message !== "forbidden") $("fatal").textContent = "Can’t reach the server."; }
   busy = false;
 }
+$("viewBtn").onclick = () => { viewBoard = !viewBoard; cbKey = ""; if (data) render(data); };
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("detail").hidden) closeDetail(); else closeDrawers(); } });
 $("out").onclick = () => { try { localStorage.removeItem("wc_auth"); } catch (e) {} toLanding(""); };
 (async () => {
   auth = loadAuth();
