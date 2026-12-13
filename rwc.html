@@ -259,9 +259,12 @@ function drawDetail(s, color, d, rid){
     const r = el("div", "li", `${h.round}: ${h.score} points, ${h.place}${["th","st","nd","rd"][(h.place % 100 > 10 && h.place % 100 < 14) ? 0 : (h.place % 10 < 4 ? h.place % 10 : 0)]} of ${h.of}`);
     if (h.note) r.appendChild(el("span", "pill", h.note)); return r;
   }), "No finished rounds yet");
-  if (d.records && d.records.lowest){
-    const rr = x => `${x.name}, ${x.score} (${x.round})`;
-    sec("Records", [el("div", "li", "Lowest score ever: " + rr(d.records.lowest)), el("div", "li", "Highest score ever: " + rr(d.records.highest))], "");
+  if (d.records && (d.records.lowest || d.records.highest)){
+    const rr = x => `${x.score} (${x.round})`;
+    const rows = [];
+    if (d.records.lowest) rows.push(el("div", "li", "Holds the lowest score ever: " + rr(d.records.lowest)));
+    if (d.records.highest) rows.push(el("div", "li", "Holds the highest score ever: " + rr(d.records.highest)));
+    sec("Records", rows, "");
   }
   if (!d.words){
     w.appendChild(el("div", "dsec", "Word pools, punishments and strikes are visible to RWC players only."));
