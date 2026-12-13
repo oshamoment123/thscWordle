@@ -325,45 +325,73 @@ function drawerHead(title){
 }
 
 // ---------- shop ----------
-let shopSig = "", shopNote = "";
+let shopSig = "", shopNote = "", shopOk = true;
+const ITEMS = [
+  ["pass", "Punishment pass", "Lets you erase one of your ongoing punishments."],
+  ["temporary", "Temporary word buyback", "Lets you remove one of your temporary words."],
+  ["permanent", "Permanent word buyback", "Lets you remove one of your permanent words."],
+];
+function shopMsg(t, ok){ shopNote = t; shopOk = ok; const m = $("shopMsg"); if (m){ m.textContent = t; m.className = "msg " + (ok ? "ok" : "err"); } }
 function renderShop(d){
   const box = $("shop"), btn = $("shopBtn");
   if (!d.shop){ btn.hidden = true; box.hidden = true; shopSig = ""; return; }
   btn.hidden = false;
-  const sig = JSON.stringify(d.shop) + shopNote;
+  const sh = d.shop, puns = (d.my_punishments || []).filter(p => p.status === "active");
+  const sig = JSON.stringify([sh, puns]) + shopNote;
   if (sig === shopSig) return;
   shopSig = sig; box.textContent = "";
-  const sh = d.shop;
-  box.append(drawerHead("Shop"), el("p", null, `You have ${sh.balance} medals. Passes owned: ${sh.passes}.`));
-  [["temporary", "Buy back a temporary word", "Removes it from your restrictions."],
-   ["permanent", "Buy back a permanent word", "Removes it from your restrictions for good."],
-   ["pass", "Punishment pass", "Cancels one punishment when it’s rolled."]].forEach(([item, title, sub]) => {
+  box.append(drawerHead("Shop"), el("p", null, `You have ${sh.balance} medals.`));
+  ITEMS.forEach(([item, title, sub]) => {
     const price = sh.prices[item];
     const row = el("div", "si");
     const n = el("div", "n", `${title} · ${price} medals`); n.appendChild(el("span", null, sub));
     row.appendChild(n);
-    let sel = null;
-    if (item !== "pass"){
-      sel = el("select"); sel.setAttribute("aria-label", title);
-      sh.words.filter(w => w.kind === item).forEach(w => { const o = el("option", null, w.label); o.value = w.id; sel.appendChild(o); });
-      if (!sel.options.length){ const o = el("option", null, "No words to buy back"); o.value = ""; sel.appendChild(o); }
-      row.appendChild(sel);
-    }
     const buy = el("button", "btn", "Buy");
-    buy.disabled = sh.balance < price || (sel && !sel.value);
+    buy.disabled = sh.balance < price;
     buy.onclick = async () => {
-      if (!confirm(`Spend ${price} medals on this?`)) return;
+      if (!confirm(`Spend ${price} medals on a ${title.toLowerCase()}?`)) return;
       buy.disabled = true;
       try {
-        const r = await api("buy", {item, word_id: sel ? Number(sel.value) : null});
-        shopNote = r.ok ? "Purchased." : r.message;
+        const r = await api("buy", {item});
+        shopNote = r.ok ? "Bought. You can use it under “Your items” below." : r.message; shopOk = r.ok;
         await load();
-        const m = $("shopMsg"); if (m){ m.textContent = shopNote; m.className = "msg " + (r.ok ? "ok" : "err"); }
-      } catch (x) {}
+        shopMsg(shopNote, shopOk);
+      } catch (x) { shopMsg("Can’t reach the server.", false); }
     };
     row.appendChild(buy); box.appendChild(row);
   });
-  const m = el("div", "msg", shopNote); m.id = "shopMsg"; box.appendChild(m);
+  box.appendChild(el("h2", null, "Your items"));
+  let any = false;
+  ITEMS.forEach(([item, title]) => {
+    const count = (sh.items && sh.items[item]) || 0;
+    if (!count) return;
+    any = true;
+    const row = el("div", "si");
+    row.appendChild(el("div", "n", `${title} × ${count}`));
+    const sel = el("select"); sel.setAttribute("aria-label", title);
+    if (item === "pass") puns.forEach(p => { const o = el("option", null, p.title); o.value = p.id; sel.appendChild(o); });
+    else sh.words.filter(w => w.kind === item).forEach(w => { const o = el("option", null, w.label); o.value = w.id; sel.appendChild(o); });
+    if (!sel.options.length){
+      const o = el("option", null, item === "pass" ? "No ongoing punishments" : "No words to remove"); o.value = ""; sel.appendChild(o);
+    }
+    const use = el("button", "btn", item === "pass" ? "Erase" : "Remove");
+    use.disabled = !sel.value;
+    use.onclick = async () => {
+      const what = sel.options[sel.selectedIndex].text;
+      if (!confirm(`${item === "pass" ? "Erase" : "Remove"} “${what}”? This uses up one.`)) return;
+      use.disabled = true;
+      try {
+        const r = await api("use_item", {item, target: Number(sel.value)});
+        shopNote = r.ok ? "Done." : r.message; shopOk = r.ok;
+        await load();
+        shopMsg(shopNote, shopOk);
+      } catch (x) { shopMsg("Can’t reach the server.", false); }
+    };
+    row.append(sel, use); box.appendChild(row);
+  });
+  if (!any) box.appendChild(el("p", null, "Nothing yet. Items you buy show up here."));
+  box.appendChild(el("p", null, "Words flagged as slurs can never be bought back."));
+  const m = el("div", "msg " + (shopNote ? (shopOk ? "ok" : "err") : ""), shopNote); m.id = "shopMsg"; box.appendChild(m);
 }
 
 // ---------- report strikes ----------
@@ -481,7 +509,20 @@ function renderGM(d){
       if (!confirm("Start " + d.round.label + " now?")) return;
       try { const r = await api("set_phase", {to: "playing"}); viewBoard = false; await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
     };
-    card.append(all, start);
+    const force = el("button", "btn warn", "Start anyway (test)");
+    force.onclick = async () => {
+      if (!confirm("TEST: start " + d.round.label + " without waiting for everyone’s words? You can roll back afterwards.")) return;
+      try { const r = await api("set_phase", {to: "playing", force: true}); viewBoard = false; await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
+    };
+    card.append(all, start, force);
+    if (d.last_round){
+      const rb = el("button", "btn alt", "Roll back " + d.last_round.label + " (reopen)");
+      rb.onclick = async () => {
+        if (!confirm("Reopen " + d.last_round.label + "? The new round is deleted and the medals awarded for " + d.last_round.label + " are taken back. Only works for a round that was ended by the system.")) return;
+        try { const r = await api("set_phase", {to: "rollback"}); await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
+      };
+      card.appendChild(rb);
+    }
   } else {
     card.appendChild(el("p", null, "The round ends automatically after day " + d.round.length + ". You can also end it early."));
     const end = el("button", "btn warn", "End round → Deliberation");
@@ -489,7 +530,12 @@ function renderGM(d){
       if (!confirm("End the round now? Scores are locked, medals are awarded, and the next round starts in Deliberation.")) return;
       try { const r = await api("set_phase", {to: "deliberation"}); await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
     };
-    card.appendChild(end);
+    const back = el("button", "btn alt", "Roll back to deliberation (test)");
+    back.onclick = async () => {
+      if (!confirm("Undo this round and go back to deliberation? All strikes, shop purchases, used items and failed punishments from this round are wiped. Words and pairings stay.")) return;
+      try { const r = await api("set_phase", {to: "rollback"}); viewBoard = false; await load(); setGm(r.message, r.ok); } catch (e) { setGm("Can’t reach the server.", false); }
+    };
+    card.append(end, back);
   }
   const m = el("div", keep ? keep.c : "msg", keep ? keep.t : ""); m.id = "gmMsg"; card.appendChild(m);
   box.appendChild(card); box.hidden = false;
