@@ -217,7 +217,7 @@ function renderBoard(list, rid){
     }
     cap.appendChild(el("span", "mm", `· ${s.medals} medals`));
     mid.appendChild(cap);
-    const sk = el("div"); sk.append(el("div", "sk", String(s.strikes)), el("div", "sl", "points"));
+    const sk = el("div"); sk.append(el("div", "sk", String(s.strikes)), el("div", "sl", "strikes"));
     const md = el("div", "mc"); md.append(el("div", "md", String(s.medals)), el("div", "sl", "medals"));
     row.append(rk, avatar(s, c), mid, sk, md);
     const open = () => openDetail(s, c, rid);
@@ -234,8 +234,17 @@ async function openDetail(s, color, rid){
   const ov = $("detail"); ov.style.background = color; ov.hidden = false; document.body.style.overflow = "hidden";
   ov.textContent = "";
   const w = el("div", "dwrap"); w.appendChild(el("p", "msg", "Loading…")); ov.appendChild(w);
-  try { drawDetail(s, color, await api("player_detail", {account_id: s.account_id, round_id: rid}), rid); }
-  catch (e) { if (e.message !== "auth" && e.message !== "forbidden"){ w.textContent = ""; w.appendChild(el("p", "msg", "Can’t load details.")); const x = el("button", "x", "Close"); x.onclick = closeDetail; w.appendChild(x); } }
+  const fail = why => {
+    ov.textContent = ""; const f = el("div", "dwrap");
+    const x = el("button", "x", "Close ✕"); x.type = "button"; x.onclick = closeDetail;
+    f.append(x, el("h2", null, s.display_name), el("p", null, "Couldn’t show the details."), el("p", null, why || ""));
+    ov.appendChild(f);
+  };
+  try {
+    const d = await api("player_detail", {account_id: s.account_id, round_id: rid});
+    if (!d || d.ok === false || !d.member) return fail(d && d.message ? d.message : "The server sent back something unexpected.");
+    drawDetail(s, color, d, rid);
+  } catch (e) { if (e.message !== "auth" && e.message !== "forbidden") fail(String(e.message || e)); }
 }
 function drawDetail(s, color, d, rid){
   const ov = $("detail"); ov.textContent = "";
@@ -246,7 +255,7 @@ function drawDetail(s, color, d, rid){
   const rk = el("div", "rk", st.place != null ? String(st.place) : "–"); if (st.tied) rk.appendChild(el("i", null, "T"));
   hero.append(rk, avatar(d.member, color), nameEl(d.member));
   const stats = el("div", "stats");
-  [[st.strikes ?? 0, "Points"], [st.threshold != null ? st.threshold : "–", "Cap"], [st.medals ?? 0, "Medals"],
+  [[st.strikes ?? 0, "Strikes"], [st.threshold != null ? st.threshold : "–", "Cap"], [st.medals ?? 0, "Medals"],
    [d.wins, "Wins (1st)"], [d.losses, "Losses (last)"],
    ...(d.career ? [[d.career.rounds, "Rounds played"], [d.career.avg, "Average score"], [d.career.best, "Best score"], [d.career.worst, "Worst score"]] : [])].forEach(([n, l]) => { const c = el("div", "stat"); c.append(el("b", null, String(n)), el("span", null, l)); stats.appendChild(c); });
   w.append(bar, hero, stats);
@@ -256,7 +265,7 @@ function drawDetail(s, color, d, rid){
     w.appendChild(e);
   };
   sec("Round history", (d.history || []).map(h => {
-    const r = el("div", "li", `${h.round}: ${h.score} points, ${h.place}${["th","st","nd","rd"][(h.place % 100 > 10 && h.place % 100 < 14) ? 0 : (h.place % 10 < 4 ? h.place % 10 : 0)]} of ${h.of}`);
+    const r = el("div", "li", `${h.round}: ${h.score} strikes, ${h.place}${["th","st","nd","rd"][(h.place % 100 > 10 && h.place % 100 < 14) ? 0 : (h.place % 10 < 4 ? h.place % 10 : 0)]} of ${h.of}`);
     if (h.note) r.appendChild(el("span", "pill", h.note)); return r;
   }), "No finished rounds yet");
   if (d.records && (d.records.lowest || d.records.highest)){
@@ -274,8 +283,9 @@ function drawDetail(s, color, d, rid){
     sec("Punishments", d.punishments.map(p => { const r = el("div", "li", p.title + (p.by ? ` · chosen by ${p.by}` : "") + (p.reason ? ` (${p.reason})` : "")); r.appendChild(el("span", "pill", p.status)); return r; }), "None this round");
     sec("Strike timeline", d.strikes.map(k => {
       const r = el("div", "li" + (k.voided ? " vd" : ""));
-      r.appendChild(el("span", null, `${when(k.created_at)} — ${k.strikes_reported ?? k.amount} strike${(k.strikes_reported ?? k.amount) === 1 ? "" : "s"}` +
-        (k.slurs ? ` (${k.slurs} slur${k.slurs === 1 ? "" : "s"})` : "") + ` = ${k.amount} pt${k.amount === 1 ? "" : "s"}`));
+      r.appendChild(el("span", null, `${when(k.created_at)} — ` + (k.slurs
+        ? `${k.strikes_reported ?? k.amount} reported (${k.slurs} slur${k.slurs === 1 ? "" : "s"}) = ${k.amount} strike${k.amount === 1 ? "" : "s"}`
+        : `${k.amount} strike${k.amount === 1 ? "" : "s"}`)));
       if (k.voided) r.appendChild(el("span", "pill", "voided"));
       if (d.can_void){
         const v = el("button", "vb", k.voided ? "Restore" : "Void"); v.type = "button";
@@ -508,7 +518,9 @@ function renderReport(d){
     else if (S.failed && !S.pid) err = "Choose which punishment you failed.";
     go.disabled = !!err;
     preview.textContent = err || (S.strikes < 1 ? "No strikes, only the failed punishment." :
-      `${S.strikes} strike${S.strikes === 1 ? "" : "s"}` + (S.slurs ? ` (${S.slurs} slur${S.slurs === 1 ? "" : "s"} count as 3 each)` : "") + ` = ${pts()} point${pts() === 1 ? "" : "s"}`);
+      S.slurs
+        ? `${S.strikes} reported (${S.slurs} slur${S.slurs === 1 ? "" : "s"} count as 3 each) = ${pts()} strike${pts() === 1 ? "" : "s"} added`
+        : `${S.strikes} strike${S.strikes === 1 ? "" : "s"} added`);
   };
   const cs = counter("How many strikes? (1–100)", {min: 0, max: 100, val: 1, nullable: false}, v => { S.strikes = v; upd(); });
   const cl = counter("Enter how many slurs were used:", {min: 0, max: 100, val: null, nullable: true}, v => { S.slurs = v; upd(); });
