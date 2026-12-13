@@ -141,6 +141,24 @@ const FONTS = {
   bungee: {f:"Bungee", w:400, s:.9}, righteous: {f:"Righteous", w:400, s:1}, specialelite: {f:"'Special Elite'", w:400, s:.95},
   caveat: {f:"Caveat", w:700, s:1.15}, bebas: {f:"'Bebas Neue'", w:400, s:1.2}
 };
+const customIds = new Set(), loadedFonts = new Set();
+function syncFonts(list){
+  const ids = new Set(list.map(f => f.id));
+  customIds.forEach(id => { if (!ids.has(id)){ delete FONTS[id]; delete FONT_LABEL[id]; customIds.delete(id); } });
+  let fresh = false;
+  list.forEach(f => {
+    FONT_LABEL[f.id] = f.label;
+    if (!FONTS[f.id]) FONTS[f.id] = {f: "'rwcf_" + f.id + "'", w: 400, s: Number(f.scale) || 1};
+    FONTS[f.id].s = Number(f.scale) || 1; customIds.add(f.id);
+    if (!loadedFonts.has(f.id)){
+      loadedFonts.add(f.id);
+      try {
+        const ff = new FontFace("rwcf_" + f.id, `url(${SUPABASE_URL}/storage/v1/object/public/fonts/${encodeURIComponent(f.path)})`);
+        ff.load().then(x => { document.fonts.add(x); if (data) render(data); }).catch(() => {});
+      } catch (e) {}
+    }
+  });
+}
 const FONT_LABEL = {orbitron:"Orbitron", pressstart:"Press Start", cinzel:"Cinzel", marker:"Marker", pacifico:"Pacifico", bungee:"Bungee", righteous:"Righteous", specialelite:"Typewriter", caveat:"Handwriting", bebas:"Bebas"};
 let auth = null, data = null, cbKey = "", busy = false, viewBoard = false;
 
@@ -557,11 +575,39 @@ function gmPunish(card, d){
   const row = el("div", "si"); row.append(who, which, go);
   card.append(row, el("p", null, d.round.phase === "active" ? "Applies to this round." : "Applies to the Ultimate Punishment of the round that just ended."));
 }
+function gmFonts(det, d){
+  det.appendChild(el("h3", null, "Your fonts"));
+  const box = el("div", "pair");
+  (d.fonts || []).forEach(f => {
+    const r = el("div", "li"); const nm = el("span", null, f.label + " (Aa Bb 123)");
+    nm.style.fontFamily = "'rwcf_" + f.id + "'";
+    const del = el("button", "btn alt", "Delete");
+    del.onclick = () => { if (confirm("Delete “" + f.label + "”? Anyone using it goes back to the default font.")) gmCall("delete_font", {id: f.id}); };
+    r.append(nm, del); box.appendChild(r);
+  });
+  const name = el("input"); name.placeholder = "Font name"; name.maxLength = 30; name.setAttribute("aria-label", "Font name");
+  const size = el("input"); size.type = "number"; size.value = "1"; size.min = "0.4"; size.max = "2"; size.step = "0.05"; size.title = "Size adjustment (1 = normal)"; size.setAttribute("aria-label", "Size adjustment");
+  const file = el("input"); file.type = "file"; file.accept = ".ttf,.otf,.woff,.woff2,font/*"; file.setAttribute("aria-label", "Font file");
+  const up = el("button", "btn", "Upload font");
+  up.onclick = async () => {
+    const f = file.files[0];
+    if (!f) return setGm("Choose a font file first.", false);
+    if (f.size > 2000000) return setGm("Font file is over 2 MB.", false);
+    const rd = new FileReader();
+    rd.onload = () => gmCall("upload_font", {label: name.value || f.name.replace(/\.[^.]+$/, ""), scale: Number(size.value) || 1, data: rd.result});
+    rd.readAsDataURL(f);
+  };
+  const row = el("div", "si"); row.append(name, size, file, up);
+  box.append(row, el("p", null, "Size adjustment: 1 is normal. Use less than 1 if your font looks too big on the banner. Files up to 2 MB: .ttf, .otf, .woff or .woff2."));
+  det.appendChild(box);
+}
 function gmPlayers(card, d){
   if (!d.gm) return;
   const det = document.createElement("details"); det.open = gmOpen;
   det.ontoggle = () => { gmOpen = det.open; };
-  det.appendChild(el("summary", null, "Players: colours, fonts, pictures"));
+  det.appendChild(el("summary", null, "Players and fonts: colours, fonts, pictures"));
+  gmFonts(det, d);
+  det.appendChild(el("h3", null, "Players"));
   const ids = d.gm.members.map(x => x.account_id).sort();
   d.gm.members.forEach(m => {
     const wrap = el("div", "pair");
@@ -607,7 +653,7 @@ function shrink(f){
 function renderGM(d){
   const box = $("gm");
   if (!d.me.is_gm){ box.hidden = true; return; }
-  const sig = JSON.stringify([d.round, d.gm, d.overview, d.last_round]);
+  const sig = JSON.stringify([d.round, d.gm, d.overview, d.last_round, d.fonts]);
   if (sig === gmSig && !box.hidden) return;
   gmSig = sig;
   const keep = $("gmMsg") ? {t: $("gmMsg").textContent, c: $("gmMsg").className} : null;
@@ -672,6 +718,7 @@ function renderGM(d){
 // ---------- page ----------
 function render(d){
   data = d;
+  syncFonts(d.fonts || []);
   $("sub").textContent = d.me.display_name;
   const r = d.round, active = r.phase === "active";
   const vb = $("viewBtn");
