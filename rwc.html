@@ -247,13 +247,22 @@ function drawDetail(s, color, d, rid){
   hero.append(rk, avatar(d.member, color), nameEl(d.member));
   const stats = el("div", "stats");
   [[st.strikes ?? 0, "Points"], [st.threshold != null ? st.threshold : "–", "Cap"], [st.medals ?? 0, "Medals"],
-   [d.wins, "Wins (1st)"], [d.losses, "Losses (last)"]].forEach(([n, l]) => { const c = el("div", "stat"); c.append(el("b", null, String(n)), el("span", null, l)); stats.appendChild(c); });
+   [d.wins, "Wins (1st)"], [d.losses, "Losses (last)"],
+   ...(d.career ? [[d.career.rounds, "Rounds played"], [d.career.avg, "Average score"], [d.career.best, "Best score"], [d.career.worst, "Worst score"]] : [])].forEach(([n, l]) => { const c = el("div", "stat"); c.append(el("b", null, String(n)), el("span", null, l)); stats.appendChild(c); });
   w.append(bar, hero, stats);
   const sec = (title, kids, empty) => {
     const e = el("div", "dsec"); e.appendChild(el("h3", null, title));
     if (!kids.length) e.appendChild(el("div", "li", empty)); else kids.forEach(k => e.appendChild(k));
     w.appendChild(e);
   };
+  sec("Round history", (d.history || []).map(h => {
+    const r = el("div", "li", `${h.round}: ${h.score} points, ${h.place}${["th","st","nd","rd"][(h.place % 100 > 10 && h.place % 100 < 14) ? 0 : (h.place % 10 < 4 ? h.place % 10 : 0)]} of ${h.of}`);
+    if (h.note) r.appendChild(el("span", "pill", h.note)); return r;
+  }), "No finished rounds yet");
+  if (d.records && d.records.lowest){
+    const rr = x => `${x.name}, ${x.score} (${x.round})`;
+    sec("Records", [el("div", "li", "Lowest score ever: " + rr(d.records.lowest)), el("div", "li", "Highest score ever: " + rr(d.records.highest))], "");
+  }
   if (!d.words){
     w.appendChild(el("div", "dsec", "Word pools, punishments and strikes are visible to RWC players only."));
   } else {
