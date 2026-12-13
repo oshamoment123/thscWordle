@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>THSC - Ranked Wordle</title>
+<title>Ranked Word Game</title>
 <style>
 :root{
   box-sizing:border-box;
@@ -73,6 +73,7 @@ h2{font-size:1.05rem;margin:22px 0 8px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .linkbtn{font:inherit;font-size:.85rem;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px}
 #aMsg{min-height:1.4em;font-weight:600}
+#aCode{font:inherit;font-size:.85rem;padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:260px;margin:6px 6px 6px 0}
 main.mid{max-width:720px}
 .lb-entry{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px}
 .lb-rank{font-size:1.6rem;font-weight:800;min-width:2.8ch;text-align:center;font-variant-numeric:tabular-nums}
@@ -105,7 +106,7 @@ tr:last-child td{border-bottom:0}
   </section>
 
   <div id="game" hidden>
-    <div class="top"><h1>THSC - Ranked Wordle</h1><span><button class="linkbtn toBoard" type="button">Leaderboard</button> <button class="linkbtn logout" type="button">Log out</button></span></div>
+    <div class="top"><h1>Ranked Word Game</h1><span><button class="linkbtn toBoard" type="button">Leaderboard</button> <button class="linkbtn logout" type="button">Log out</button></span></div>
     <p class="sub" id="who"></p>
     <p id="msg" role="status" aria-live="polite"></p>
     <p id="clock">Total 0:00 · Since last guess 0:00</p>
@@ -123,6 +124,11 @@ tr:last-child td{border-bottom:0}
     <button class="btn" id="aMode">Toggle answer mode (fixed / list)</button>
     <button class="btn danger" id="aReset">Full reset: back to day 1, all words back in pool</button>
     <button class="btn" id="aRefresh">Refresh</button>
+    <button class="btn" id="aPause">Pause game</button>
+    <div>
+      <input id="aCode" type="text" placeholder="Paste a word code" autocomplete="off" aria-label="Word code">
+      <button class="btn danger" id="aResetDay">Reset day</button>
+    </div>
     <p id="aMsg" role="status"></p>
     <h2>Totals per player</h2>
     <div class="scroll" id="totals"></div>
@@ -344,8 +350,9 @@ function renderTable(el, rows, cols){
 }
 async function loadAdmin(){
   const d = await api("admin_stats");
+  $("aPause").textContent = d.paused ? "Resume game" : "Pause game";
   $("adminInfo").textContent = `Puzzle date ${d.puzzle_date} · Ranked Season ${d.season}, day ${d.day_in_season} · Answer mode: ${d.pool?.mode} · Words used ${d.pool?.used}/${d.pool?.total}` +
-    (d.answer_is_set ? "" : " · WORD POOL EXHAUSTED: players see “Please wait until the season begins...”");
+    (d.paused ? " · GAME PAUSED" : "") + (d.answer_is_set ? "" : " · WORD POOL EXHAUSTED: players see “Please wait until the season begins...”");
   renderTable($("totals"), d.totals, [["username","Player"],["season","Season"],["crowns","Crowns (wins)"],
     ["successes","Successes"],["completions","Completions"],["x_fails","X (failed)"],["dnf","DNF"],["attempts","Attempts"],
     ["perfect","Perfect 1/6"],["birdie","Birdie 2/6"],["above_par","Above par 3/6"],["par","Par 4/6"],
@@ -356,19 +363,28 @@ async function loadAdmin(){
     ["subpar","Subpar"],["close_call","Close call"],["total_time","Time on page"],
     ["wall_time","Wall-clock time"],["guess_history","Guesses (G/Y/X, time since previous)"]]);
 }
-async function adminDo(action, label, needsConfirm){
-  if (needsConfirm && !confirm(needsConfirm)) return;
+async function adminDo(action, label, needsConfirm, extra = {}){
+  if (needsConfirm && !confirm(needsConfirm)) return false;
   try {
-    const r = await api(action);
-    $("aMsg").textContent = action === "new_day" ? `New day started: ${r.puzzle_date}` : label;
+    const r = await api(action, extra);
+    if (r.ok === false){ $("aMsg").textContent = r.message || "Failed."; return false; }
+    $("aMsg").textContent = r.message || (action === "new_day" ? `New day started: ${r.puzzle_date}` : label);
     await loadAdmin();
-  } catch (err){ if (err.auth) handleError(err); else $("aMsg").textContent = "Error: " + err.message; }
+    return true;
+  } catch (err){ if (err.auth) handleError(err); else $("aMsg").textContent = "Error: " + err.message; return false; }
 }
 $("aNew").onclick = () => adminDo("new_day", "");
 $("aPrev").onclick = () => adminDo("clear_previous", "Previous days’ stats cleared.", "Delete stats for every day except the current one?");
 $("aAll").onclick = () => adminDo("clear_all", "All stats cleared.", "Delete ALL game stats, including today’s?");
 $("aMode").onclick = () => adminDo("toggle_mode", "Answer mode switched.");
 $("aReset").onclick = () => adminDo("reset_days", "All days, stats and word tracking reset.", "Delete ALL days, stats and word-pool history, and start again at day 1?");
+$("aPause").onclick = () => adminDo("toggle_pause", "");
+$("aResetDay").onclick = async () => {
+  const code = $("aCode").value.trim();
+  if (!code){ $("aMsg").textContent = "Paste a word code first."; return; }
+  const ok = await adminDo("reset_day", "", "Reset today’s stats for ALL players, replace the day’s word, and unpause the game?", {code});
+  if (ok) $("aCode").value = "";
+};
 $("aRefresh").onclick = () => loadAdmin().catch(handleError);
 
 // ---------- LEADERBOARD (previous day only) ----------
