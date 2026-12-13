@@ -9,7 +9,8 @@
 :root{--bg:#14161C;--panel:#1d2028;--ink:#f3f4f6;--mut:#a3a9b6;--line:#2c313c;--err:#ff8a7a;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif}
-.card{width:min(100%,560px)}
+[hidden]{display:none!important}
+.card{width:100%;max-width:560px}
 h1{margin:0 0 6px;font-size:1.8rem}
 .sub{color:var(--mut);margin:0 0 20px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
@@ -65,10 +66,12 @@ async function tokenCall(grant, payload){
   return {token: d.access_token, refresh: d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000 - 30000};
 }
 async function me(a){
-  const r = await fetch(SUPABASE_URL + "/functions/v1/rwc", {method: "POST",
-    headers: {"Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + a.token},
-    body: JSON.stringify({action: "me"})});
-  return r.ok ? r.json() : {_fail: r.status};
+  try {
+    const r = await fetch(SUPABASE_URL + "/functions/v1/rwc", {method: "POST",
+      headers: {"Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + a.token},
+      body: JSON.stringify({action: "me"})});
+    return r.ok ? r.json() : {_fail: r.status};
+  } catch (e) { return {_fail: "network"}; }   // function missing/unreachable: still let them in
 }
 async function home(a){
   let m = await me(a);
@@ -77,9 +80,9 @@ async function home(a){
   $("loginBox").hidden = true; $("home").hidden = false; $("err").textContent = "";
   $("sub").textContent = "Signed in as " + (m.display_name || m.username) + ". Choose a game.";
   $("goW").onclick = () => location.href = "wordle.html";
-  $("goR").disabled = !m.is_member;
+  $("goR").disabled = !!m.is_admin;
   $("goR").onclick = () => location.href = "rwc.html";
-  $("note").textContent = m.is_member ? "" : m.is_admin ? "The Wordle admin account can’t enter RWC." : "This account isn’t a member of RWC.";
+  $("note").textContent = m.is_admin ? "The Wordle admin account can’t enter RWC." : m._warn ? "Couldn’t check your RWC access (the rwc function may not be deployed yet)." : "";
   return true;
 }
 $("loginBox").onsubmit = async e => {
@@ -90,7 +93,8 @@ $("loginBox").onsubmit = async e => {
   catch (x) { $("err").textContent = "Can’t reach the server."; return; }
   if (!a){ $("err").textContent = "Wrong username or password."; $("p").value = ""; return; }
   a.username = u; save(a); $("p").value = "";
-  if (!await home(a)) $("err").textContent = "Signed in, but the server didn’t respond. Try again.";
+  try { if (!await home(a)) $("err").textContent = "Sign-in didn’t go through. Try again."; }
+  catch (x) { $("err").textContent = "Something went wrong: " + x.message; }
 };
 $("out").onclick = () => { save(null); location.href = "./"; };
 
@@ -101,7 +105,7 @@ $("out").onclick = () => { save(null); location.href = "./"; };
     const n = await tokenCall("refresh_token", {refresh_token: a.refresh});
     a = n ? {...n, username: a.username} : null; save(a);
   }
-  if (a && a.exp > Date.now() && await home(a)) return;
+  try { if (a && a.exp > Date.now() && await home(a)) return; } catch (e) { console.error(e); }
   save(null); $("loginBox").hidden = false; if (q) $("err").textContent = q; $("u").focus();
 })();
 </script>
