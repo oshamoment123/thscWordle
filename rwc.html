@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RWC</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Cinzel:wght@800&family=Permanent+Marker&family=Pacifico&family=Orbitron:wght@800&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Cinzel:wght@800&family=Permanent+Marker&family=Pacifico&family=Orbitron:wght@800&family=Press+Start+2P&family=Bungee&family=Righteous&family=Special+Elite&family=Caveat:wght@700&family=Bebas+Neue&display=swap">
 <style>
 :root{--bg:#14161C;--panel:#1d2028;--ink:#f3f4f6;--mut:#a3a9b6;--line:#2c313c;--err:#ff8a7a;--ok:#6ee7a8;--nm:clamp(22px,4vw,38px);color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
@@ -23,7 +23,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.b
 .rk{font:700 clamp(40px,6vw,68px)/1 'Space Grotesk',sans-serif;letter-spacing:-.04em}
 .rk i{font-size:.4em;font-style:normal;margin-left:2px}
 .pf{width:86px;height:86px;border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center;font-weight:700;font-size:1.6rem}
-.pf img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);mix-blend-mode:multiply}
+.pf img{width:100%;height:100%;object-fit:cover}
 .pf.fall{background:rgba(255,255,255,.22)}
 .nm{font-size:var(--nm);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
 .cap{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:.88rem;white-space:nowrap}
@@ -67,6 +67,9 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
 .w button{padding:4px 10px;border-radius:6px;border:0;background:#2c313c;color:#fff;cursor:pointer;font-weight:700}
 .w label{display:inline;margin:0;font-weight:500;font-size:.85rem}
 .li{margin:6px 0}
+.gm summary{cursor:pointer;font-weight:700;margin:10px 0}
+.gm input[type=color]{width:48px;height:40px;padding:2px}
+.gm input:not([type=color]):not([type=file]){padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1;min-width:0}
 /* drawers (shop, report) */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);z-index:30;background:var(--panel);border-left:1px solid var(--line);padding:70px 18px 18px;overflow:auto;box-shadow:-8px 0 24px rgba(0,0,0,.45);animation:slide .25s ease-out}
 @keyframes slide{from{transform:translateX(100%)}to{transform:none}}
@@ -119,6 +122,7 @@ input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(
 <aside id="report" class="drawer" aria-label="Report strikes" hidden></aside>
 <div id="board" hidden></div>
 <div id="mine" class="card" hidden></div>
+<div id="pun" class="card" hidden></div>
 <div id="cb" class="card" hidden></div>
 <div id="gm" class="gm" hidden></div>
 <div id="detail" hidden></div>
@@ -133,8 +137,11 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const PAL = ["#0F766E","#4338CA","#6D28D9","#0369A1","#B91C1C","#475569"];
 const FONTS = {
   orbitron: {f:"Orbitron", w:800, s:.85}, pressstart: {f:"'Press Start 2P'", w:400, s:.6},
-  cinzel: {f:"Cinzel", w:800, s:1}, marker: {f:"'Permanent Marker'", w:400, s:1}, pacifico: {f:"Pacifico", w:400, s:1}
+  cinzel: {f:"Cinzel", w:800, s:1}, marker: {f:"'Permanent Marker'", w:400, s:1}, pacifico: {f:"Pacifico", w:400, s:1},
+  bungee: {f:"Bungee", w:400, s:.9}, righteous: {f:"Righteous", w:400, s:1}, specialelite: {f:"'Special Elite'", w:400, s:.95},
+  caveat: {f:"Caveat", w:700, s:1.15}, bebas: {f:"'Bebas Neue'", w:400, s:1.2}
 };
+const FONT_LABEL = {orbitron:"Orbitron", pressstart:"Press Start", cinzel:"Cinzel", marker:"Marker", pacifico:"Pacifico", bungee:"Bungee", righteous:"Righteous", specialelite:"Typewriter", caveat:"Handwriting", bebas:"Bebas"};
 let auth = null, data = null, cbKey = "", busy = false, viewBoard = false;
 
 const toLanding = m => { location.href = "./" + (m ? "?m=" + encodeURIComponent(m) : ""); };
@@ -160,7 +167,7 @@ function avatar(m, color){
   const d = el("div", "pf");
   const initials = () => { d.className = "pf fall"; d.textContent = (m.display_name || "?").slice(0, 2).toUpperCase(); d.style.background = ""; };
   if (m.avatar_path){
-    d.style.background = `color-mix(in srgb, ${color} 45%, #fff)`;
+    d.style.background = "rgba(255,255,255,.22)";
     const img = document.createElement("img");
     img.alt = ""; img.src = `${SUPABASE_URL}/storage/v1/object/public/avatars/${encodeURIComponent(m.avatar_path)}`;
     img.onerror = () => { d.textContent = ""; initials(); };
@@ -234,7 +241,7 @@ function drawDetail(s, color, d, rid){
   } else {
     sec("Permanent words", d.words.permanent.map(l => el("div", "li", l)), "None");
     sec("Temporary words", d.words.temporary.map(l => el("div", "li", l)), "None");
-    sec("Punishments", d.punishments.map(p => { const r = el("div", "li", p.title + (p.reason ? ` (${p.reason})` : "")); r.appendChild(el("span", "pill", p.status)); return r; }), "None this round");
+    sec("Punishments", d.punishments.map(p => { const r = el("div", "li", p.title + (p.by ? ` · chosen by ${p.by}` : "") + (p.reason ? ` (${p.reason})` : "")); r.appendChild(el("span", "pill", p.status)); return r; }), "None this round");
     sec("Strike timeline", d.strikes.map(k => {
       const r = el("div", "li" + (k.voided ? " vd" : ""));
       r.appendChild(el("span", null, `${when(k.created_at)} — ${k.strikes_reported ?? k.amount} strike${(k.strikes_reported ?? k.amount) === 1 ? "" : "s"}` +
@@ -307,6 +314,43 @@ function renderCB(d){
     go.disabled = false;
   };
   box.append(form, el("p", null, "Words you assign stay hidden until the Game Master approves them and the round starts."));
+  box.hidden = false;
+}
+
+// ---------- punishments ----------
+function punLine(p){
+  const r = el("div", "li");
+  let t = p.title;
+  if (p.by) t += ` · chosen by ${p.by}`;
+  r.appendChild(el("span", null, t));
+  if (p.reason) r.appendChild(el("span", "pill", p.reason));
+  return r;
+}
+function renderPun(d){
+  const box = $("pun"); box.textContent = "";
+  if (d.round.phase === "active"){
+    const mine = (d.my_punishments || []).filter(p => p.status === "active");
+    if (!d.me.is_member || !mine.length){ box.hidden = true; return; }
+    box.appendChild(el("h2", null, "Your punishments"));
+    mine.forEach(p => box.appendChild(punLine(p)));
+    box.appendChild(el("p", null, "Players carry these out themselves. Failed one? Use “Report strikes”. Have a pass? Use it in the Shop."));
+    box.hidden = false; return;
+  }
+  const list = d.ultimate || [];
+  if (!d.me.is_member || !list.length){ box.hidden = true; return; }
+  box.appendChild(el("h2", null, `Ultimate Punishment · ${d.last_round ? d.last_round.label : ""}`));
+  list.forEach(p => {
+    const row = punLine(p); row.insertBefore(el("b", null, p.player + ": "), row.firstChild);
+    if (p.mine && d.my_passes > 0 && p.status === "active"){
+      const b = el("button", "btn alt", `Use pass (${d.my_passes})`);
+      b.onclick = async () => {
+        if (!confirm(`Use a pass to erase “${p.title}”?`)) return;
+        try { const r = await api("use_item", {item: "pass", target: p.id}); if (!r.ok) alert(r.message); await load(); } catch (e) {}
+      };
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  });
   box.hidden = false;
 }
 
@@ -481,9 +525,91 @@ async function review(id, decision, slur, note){
   catch (e) { setGm("Can’t reach the server.", false); }
 }
 function setGm(t, ok){ const m = $("gmMsg"); if (m){ m.className = "msg " + (ok ? "ok" : "err"); m.textContent = t; } }
+let gmSig = "", gmOpen = false;
+async function gmCall(action, extra){
+  try { const r = await api(action, extra); gmSig = ""; await load(); setGm(r.message || (r.ok ? "Done." : "That didn’t work."), r.ok); return r; }
+  catch (e) { setGm("Can’t reach the server.", false); }
+}
+function gmPunish(card, d){
+  if (!d.gm) return;
+  card.appendChild(el("h2", null, "Punishments"));
+  if (d.round.phase === "active" && !d.round.penultimate_done){
+    const b = el("button", "btn alt", "Roll Penultimate now");
+    b.onclick = () => { if (confirm("Roll the Penultimate Punishment now (cap violators and last place)? It normally rolls on day " + 14 + ".")) gmCall("roll_penultimate"); };
+    card.appendChild(b);
+  }
+  const who = el("select"); who.setAttribute("aria-label", "Player");
+  d.gm.members.forEach(m => { const o = el("option", null, m.display_name); o.value = m.account_id; who.appendChild(o); });
+  const which = el("select"); which.setAttribute("aria-label", "Punishment");
+  const fill = () => {
+    which.textContent = "";
+    const n = el("option", null, "New punishment (add)"); n.value = ""; which.appendChild(n);
+    d.gm.punishments.filter(p => p.account_id === who.value).forEach(p => {
+      const o = el("option", null, `Replace: ${p.title}${p.reason ? " (" + p.reason + ")" : ""}`); o.value = p.id; which.appendChild(o);
+    });
+  };
+  who.onchange = fill; fill();
+  const go = el("button", "btn", "Reroll");
+  go.onclick = () => {
+    if (which.value){ if (confirm("Replace this punishment with a new random one?")) gmCall("reroll", {id: Number(which.value)}); }
+    else if (confirm("Give " + who.options[who.selectedIndex].text + " a random punishment?")) gmCall("add_punishment", {account_id: who.value});
+  };
+  const row = el("div", "si"); row.append(who, which, go);
+  card.append(row, el("p", null, d.round.phase === "active" ? "Applies to this round." : "Applies to the Ultimate Punishment of the round that just ended."));
+}
+function gmPlayers(card, d){
+  if (!d.gm) return;
+  const det = document.createElement("details"); det.open = gmOpen;
+  det.ontoggle = () => { gmOpen = det.open; };
+  det.appendChild(el("summary", null, "Players: colours, fonts, pictures"));
+  const ids = d.gm.members.map(x => x.account_id).sort();
+  d.gm.members.forEach(m => {
+    const wrap = el("div", "pair");
+    const head = el("div", "li"); head.appendChild(avatar(m, colorFor(m, ids))); head.style.gap = "12px";
+    const nm = el("input"); nm.value = m.display_name; nm.maxLength = 30; nm.setAttribute("aria-label", "Display name");
+    head.appendChild(nm); wrap.appendChild(head);
+    const cur = colorFor(m, ids);
+    const pick = el("input"); pick.type = "color"; pick.value = /^#[0-9a-f]{6}$/i.test(cur) ? cur : "#475569"; pick.setAttribute("aria-label", "Banner colour");
+    const hex = el("input"); hex.value = m.banner_color || ""; hex.placeholder = "#RRGGBB (blank = default)"; hex.maxLength = 7; hex.setAttribute("aria-label", "Hex colour");
+    pick.oninput = () => { hex.value = pick.value; };
+    hex.oninput = () => { if (/^#[0-9a-f]{6}$/i.test(hex.value)) pick.value = hex.value; };
+    const font = el("select"); font.setAttribute("aria-label", "Font");
+    const df = el("option", null, "Default font"); df.value = ""; font.appendChild(df);
+    Object.keys(FONTS).forEach(k => { const o = el("option", null, FONT_LABEL[k] || k); o.value = k; font.appendChild(o); });
+    font.value = m.font_key || "";
+    const row1 = el("div", "si"); row1.append(pick, hex, font);
+    const save = el("button", "btn", "Save");
+    save.onclick = () => gmCall("set_profile", {account_id: m.account_id, display_name: nm.value, banner_color: hex.value.trim(), font_key: font.value});
+    const file = el("input"); file.type = "file"; file.accept = "image/*"; file.setAttribute("aria-label", "Upload picture");
+    file.onchange = async () => {
+      if (!file.files[0]) return;
+      try { const img = await shrink(file.files[0]); await gmCall("set_avatar", {account_id: m.account_id, image: img}); }
+      catch (e) { setGm("Couldn’t read that image.", false); }
+    };
+    const row2 = el("div", "si"); row2.append(file, save);
+    wrap.append(row1, row2); det.appendChild(wrap);
+  });
+  card.appendChild(det);
+}
+// crop to a centred square and shrink so the upload stays small
+function shrink(f){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const n = Math.min(im.width, im.height), c = document.createElement("canvas"); c.width = c.height = 256;
+      c.getContext("2d").drawImage(im, (im.width - n) / 2, (im.height - n) / 2, n, n, 0, 0, 256, 256);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .85));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
+    im.src = url;
+  });
+}
 function renderGM(d){
   const box = $("gm");
   if (!d.me.is_gm){ box.hidden = true; return; }
+  const sig = JSON.stringify([d.round, d.gm, d.overview, d.last_round]);
+  if (sig === gmSig && !box.hidden) return;
+  gmSig = sig;
   const keep = $("gmMsg") ? {t: $("gmMsg").textContent, c: $("gmMsg").className} : null;
   box.textContent = "";
   const card = el("div", "card"); card.appendChild(el("h2", null, "Game Master"));
@@ -537,6 +663,8 @@ function renderGM(d){
     };
     card.append(end, back);
   }
+  gmPunish(card, d);
+  gmPlayers(card, d);
   const m = el("div", keep ? keep.c : "msg", keep ? keep.t : ""); m.id = "gmMsg"; card.appendChild(m);
   box.appendChild(card); box.hidden = false;
 }
@@ -554,14 +682,15 @@ function render(d){
     if (r.penultimate_in != null && r.penultimate_in > 0) t += ` · Penultimate Punishment in ${r.penultimate_in} day${r.penultimate_in === 1 ? "" : "s"}`;
     $("title").textContent = t;
     $("cb").hidden = true; cbKey = "";
-    renderBoard(d.standings, r.id); renderMine(d); renderShop(d); renderReport(d);
+    renderBoard(d.standings, r.id); renderMine(d); renderPun(d); renderShop(d); renderReport(d);
   } else if (viewBoard){
     $("title").textContent = `${d.last_round ? d.last_round.label : "Last round"} · final standings (Deliberation continues)`;
-    $("cb").hidden = true; $("mine").hidden = true; closeDrawers(); $("shopBtn").hidden = true; $("repBtn").hidden = true;
+    $("cb").hidden = true; $("mine").hidden = true; $("pun").hidden = true; closeDrawers(); $("shopBtn").hidden = true; $("repBtn").hidden = true;
     renderBoard(d.last_standings || [], d.last_round ? d.last_round.id : r.id - 1);
   } else {
     $("title").textContent = `${r.label} · Deliberation`;
     $("board").hidden = true; $("mine").hidden = true; closeDrawers(); $("shopBtn").hidden = true; $("repBtn").hidden = true;
+    renderPun(d);
     renderCB(d);
   }
   renderGM(d);
